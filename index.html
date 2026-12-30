@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="OmniSpec is a speculative evidence orchestration framework for orchestra-based omnimodal agents. Speculative Reflection prefetches likely search queries and a task-wide Shared Evidence Pool reuses validated evidence, giving a 5.4x end-to-end speedup on OmniGAIA at 0.09x the billable search calls.">
+<meta name="author" content="Yang-Hao Zhou, Zhiqi Li, Lixing Tan, Ziye Zhu, Guang Yang, Xiao Yang">
+<meta name="citation_title" content="OmniSpec: Speculative Evidence Orchestration for Efficient Omni-Modal Agent">
+<meta name="citation_publication_date" content="2026">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OmniSpec: Speculative Evidence Orchestration for Efficient Omni-Modal Agent">
+<meta property="og:description" content="OmniSpec is a speculative evidence orchestration framework for orchestra-based omnimodal agents. Speculative Reflection prefetches likely search queries and a task-wide Shared Evidence Pool reuses validated evidence, giving a 5.4x end-to-end speedup on OmniGAIA at 0.09x the billable search calls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>OmniSpec: Speculative Evidence Orchestration for Efficient Omni-Modal Agent</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: paper homepage in the PhyEvolve mould. Sticky nav, one gradient hero card, numbered gradient
+   section bars, figures on white plates, results in tabbed tables. Palette runs blue to violet. */
+:root{
+  --paper:#FFFFFF; --card:#FFFFFF; --plate:#FFFFFF;
+  --ink:#1D1B3A; --ink2:#44426A; --on-ink:#FFFFFF;
+  --ours:#5B55E0; --ours-dk:#3F38B5; --ours-bg:#EDECFF;
+  --blue:#2A62CC; --blue-bg:#E6EEFF; --blue-line:#9DB8F2;
+  --vio:#7445E0; --vio-bg:#EFE8FF; --vio-line:#BBA4F4;
+  --mag:#A23FC6; --mag-bg:#F7E9FD; --mag-line:#DBA9EC;
+  --base:#B03A5B; --base-bg:#FCE9EE; --base-bar:#E79AAB;
+  --ok:#177A4C; --ok-bg:#E4F5EC;
+  --slate:#57557A; --line:#A5A3C4; --grid:#DCDBEE; --g100:#F5F4FC; --g200:#E9E8F6;
+  --head:linear-gradient(90deg,#E2ECFF 0%,#E9E5FF 52%,#F6E6FF 100%);
+  --head-line:#BDB9E2;
+  --nav-bg:rgba(255,255,255,.94);
+  --serif:"STIX Two Text","Times New Roman",Times,"Nimbus Roman","Liberation Serif",serif;
+  --sans:"Space Grotesk",Arial,Helvetica,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F0E24; --card:#17163A; --plate:#FFFFFF;
+    --ink:#ECEAFB; --ink2:#C3C1E2; --on-ink:#14132E;
+    --ours:#8F8BFF; --ours-dk:#B4B1FF; --ours-bg:#25235A;
+    --blue:#8AB0FF; --blue-bg:#18274F; --blue-line:#3D5FA8;
+    --vio:#B49BFF; --vio-bg:#261C52; --vio-line:#6046B5;
+    --mag:#DC9BF5; --mag-bg:#33194A; --mag-line:#8448A3;
+    --base:#F59AB1; --base-bg:#3A1826; --base-bar:#B75873;
+    --ok:#66D9A0; --ok-bg:#12332A;
+    --slate:#A9A7CC; --line:#5C5A8C; --grid:#2D2C57; --g100:#1B1A42; --g200:#252450;
+    --head:linear-gradient(90deg,#1A2752 0%,#262060 52%,#371F56 100%);
+    --head-line:#45427E;
+    --nav-bg:rgba(15,14,36,.92);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F0E24; --card:#17163A; --plate:#FFFFFF;
+  --ink:#ECEAFB; --ink2:#C3C1E2; --on-ink:#14132E;
+  --ours:#8F8BFF; --ours-dk:#B4B1FF; --ours-bg:#25235A;
+  --blue:#8AB0FF; --blue-bg:#18274F; --blue-line:#3D5FA8;
+  --vio:#B49BFF; --vio-bg:#261C52; --vio-line:#6046B5;
+  --mag:#DC9BF5; --mag-bg:#33194A; --mag-line:#8448A3;
+  --base:#F59AB1; --base-bg:#3A1826; --base-bar:#B75873;
+  --ok:#66D9A0; --ok-bg:#12332A;
+  --slate:#A9A7CC; --line:#5C5A8C; --grid:#2D2C57; --g100:#1B1A42; --g200:#252450;
+  --head:linear-gradient(90deg,#1A2752 0%,#262060 52%,#371F56 100%);
+  --head-line:#45427E;
+  --nav-bg:rgba(15,14,36,.92);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(66px + env(safe-area-inset-top,0px))}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--paper)}
+img{display:block;max-width:100%;height:auto}
+[hidden]{display:none!important}
+a{color:var(--ours-dk);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--ours-dk);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.grad{color:var(--ours);background:linear-gradient(90deg,var(--blue),var(--vio));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+/* ---------- nav ---------- */
+nav.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--nav-bg);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid var(--grid)}
+nav.top .wrap{display:flex;align-items:center;gap:22px;height:56px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--sans);font-weight:700;font-size:21px;letter-spacing:.2px}
+.logo:hover{text-decoration:none}
+.logo svg{width:30px;height:30px;flex:none}
+nav.top .links{margin-left:auto;display:flex;gap:18px}
+nav.top .links a{color:var(--ink);font-size:16px;white-space:nowrap}
+nav.top .links a:hover{color:var(--ours-dk);text-decoration:none}
+@media (max-width:720px){nav.top .links{display:none}}
+
+/* ---------- hero ---------- */
+.hero{padding:34px 0 10px}
+.hero-card{background:var(--head);border:1px solid var(--grid);border-radius:18px;padding:34px 34px 28px;text-align:center}
+.venue{display:inline-block;font-size:15px;border:1px solid var(--line);border-radius:999px;padding:2px 12px;background:var(--card);margin-bottom:12px}
+h1.title{font-size:clamp(28px,4.3vw,42px);line-height:1.18;margin:0 auto 14px;max-width:980px;font-weight:700;text-wrap:balance}
+h1.title .name{font-family:var(--sans);letter-spacing:.3px}
+h1.title .nw{white-space:nowrap}
+.authors{font-size:20px;font-weight:700;margin:6px 0 2px;display:flex;flex-wrap:wrap;justify-content:center;column-gap:22px;row-gap:2px}
+.authors .au{white-space:nowrap}
+.authors sup,.au-notes sup{font-size:12px;font-weight:400;margin-left:1px}
+.affil{font-size:18px;margin-bottom:2px}
+.au-notes{font-size:15.5px;margin-bottom:16px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0 4px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:7px 18px;border-radius:999px;background:var(--ink);color:var(--on-ink);font-size:16px;font-weight:700;border:1.5px solid var(--ink);cursor:pointer;font-family:var(--serif)}
+.btn:hover{background:var(--ours-dk);border-color:var(--ours-dk);text-decoration:none}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.ghost:hover{background:var(--card);border-color:var(--ours-dk);color:var(--ours-dk)}
+.btn.soon{cursor:default}
+.btn.soon:hover{background:var(--ink);border-color:var(--ink)}
+.btn .tag{font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:0 7px;line-height:17px;opacity:.8}
+.tldr{max-width:900px;margin:18px auto 0;font-size:19px}
+@media (max-width:560px){.hero-card{padding:24px 16px 22px}.authors{font-size:18px;column-gap:16px}.tldr{font-size:17.5px}}
+
+/* ---------- section scaffolding ---------- */
+section{padding:34px 0 8px}
+.sec-head{display:flex;align-items:center;gap:12px;background:var(--head);border-radius:12px;padding:9px 18px;border-bottom:2px solid var(--head-line);margin-bottom:18px}
+.sec-head h2{margin:0;font-size:28px;font-weight:700;line-height:1.3}
+.sec-head .num{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--on-ink);background:var(--ours);border-radius:999px;width:26px;height:26px;display:grid;place-items:center;flex:none}
+.sec-sub{font-size:18px;margin:-6px 0 16px}
+h3.sub{font-size:22px;margin:26px 0 10px;line-height:1.3}
+@media (max-width:560px){.sec-head h2{font-size:23px}}
+
+.split{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:22px;align-items:start}
+.split.rev{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.split>*{min-width:0}
+@media (max-width:900px){.split,.split.rev{grid-template-columns:minmax(0,1fr)}}
+.prose p{margin:0 0 12px}
+.prose p:last-child{margin-bottom:0}
+.callout{border:1.5px solid var(--blue-line);background:var(--blue-bg);border-radius:12px;padding:12px 16px}
+
+/* ---------- figures ---------- */
+figure{margin:0}
+.fig{border:1.5px solid var(--grid);border-radius:12px;padding:12px;background:var(--card)}
+.fig .plate{display:block;background:var(--plate);border-radius:6px;overflow:hidden;cursor:zoom-in}
+.fig img{width:100%}
+.fig figcaption{font-size:16.5px;margin-top:10px}
+.fig.narrow{max-width:760px;margin:0 auto}
+
+/* ---------- critical-path schematic ---------- */
+.tl{border:1.5px dashed var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin-top:14px;overflow-x:auto}
+.tl-in{min-width:500px;display:grid;gap:6px}
+.tl-row{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:10px}
+.tl-name{font-family:var(--sans);font-size:14px;font-weight:700}
+.tl-name.o{color:var(--ours-dk)}
+.tl-track{display:grid;grid-template-columns:repeat(84,minmax(0,1fr))}
+.tl-track .b{font-family:var(--sans);font-size:13px;font-weight:500;text-align:center;height:28px;line-height:26px;border-radius:5px;margin:0 1.5px;border:1px solid var(--line);background:var(--g200);overflow:hidden;white-space:nowrap}
+.tl-track .b.search{background:var(--base-bg);border-color:var(--base-bar);color:var(--base)}
+.tl-track .b.hit{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:700}
+.tl-track .b.saved{background:transparent;border:1.5px dashed var(--ok);color:var(--ok);line-height:25px}
+.tl-track .b.pre{background:var(--blue-bg);border:1.5px dashed var(--blue);color:var(--blue);height:22px;line-height:19px;font-size:12px}
+.tl-cap{font-size:15px;margin:8px 0 0;color:var(--ink2)}
+
+/* ---------- mechanism cards ---------- */
+.mech{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 4px}
+.mcard{border:1.5px solid var(--c-line);background:var(--c-bg);border-radius:12px;padding:14px 16px}
+.mcard.blue{--c-bg:var(--blue-bg);--c-line:var(--blue-line);--c:var(--blue)}
+.mcard.vio{--c-bg:var(--vio-bg);--c-line:var(--vio-line);--c:var(--vio)}
+.mcard.mag{--c-bg:var(--mag-bg);--c-line:var(--mag-line);--c:var(--mag)}
+.mcard .k{display:block;font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c);margin-bottom:2px}
+.mcard h3{margin:0 0 6px;font-size:21px;line-height:1.25}
+.mcard p{margin:0;font-size:17px}
+@media (max-width:900px){.mech{grid-template-columns:minmax(0,1fr)}}
+
+.gate{display:grid;gap:10px}
+.gate .g{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;border:1.5px solid var(--grid);border-radius:12px;background:var(--card);padding:10px 14px}
+.gate p{margin:0;font-size:17px}
+.pill{display:inline-flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap;border:1px solid currentColor}
+.gate .pill{min-width:56px;margin-top:3px}
+.pill.hit{background:var(--ok-bg);color:var(--ok)}
+.pill.join{background:var(--blue-bg);color:var(--blue)}
+.pill.miss{background:var(--base-bg);color:var(--base)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:14.5px;border:1.3px solid var(--line);background:var(--card);border-radius:7px;padding:2px 9px;white-space:nowrap}
+.chip.bench{border-color:var(--ours);color:var(--ours-dk);background:var(--ours-bg);font-weight:700}
+.chip.tag{background:var(--g100)}
+.formula{font-size:17px;margin:12px 0;padding:8px 12px;border-radius:10px;background:var(--g100);border:1px solid var(--grid);overflow-x:auto;white-space:nowrap;text-align:center}
+.small{font-size:16.5px}
+
+/* ---------- stats / tables / tabs ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:4px 0 22px}
+.stat{border:1.5px solid var(--grid);border-left:5px solid var(--ours);border-radius:12px;background:var(--card);padding:12px 14px}
+.stat b{display:block;font-size:28px;line-height:1.15;color:var(--ours-dk);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.stat span{font-size:16px;line-height:1.4;display:block}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}.stat b{font-size:25px}}
+
+.tbl-wrap{overflow-x:auto;border:1.5px solid var(--grid);border-radius:12px;background:var(--card)}
+table.res{width:100%;border-collapse:collapse;font-size:17px;background:var(--card);font-variant-numeric:tabular-nums}
+table.res caption{caption-side:top;text-align:left;font-size:16.5px;font-weight:700;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--grid)}
+table.res th,table.res td{padding:8px 10px;border-bottom:1px solid var(--grid);text-align:center}
+table.res thead th{background:var(--g100);font-weight:700;font-size:16px;line-height:1.25;vertical-align:bottom}
+table.res thead th.sup{border-bottom:1px solid var(--line);vertical-align:middle}
+table.res td:first-child,table.res th:first-child{text-align:left}
+table.res tbody th{font-weight:400;text-align:left;white-space:nowrap;padding:7px 12px;background:var(--card)}
+table.res tbody td{padding:7px 10px}
+table.res td.b{font-weight:700}
+table.res tr.grp td{text-align:left;font-style:italic;background:var(--card);padding:9px 12px 5px}
+table.res tr.meta th,table.res tr.meta td{font-style:italic;color:var(--ink2)}
+table.res tr.ours th,table.res tr.ours td{background:var(--ours-bg)}
+table.res tr.ours th{font-weight:700;color:var(--ours-dk)}
+table.res tr.ours.aux th,table.res tr.ours.aux td{font-style:italic;font-weight:400;color:var(--ours-dk)}
+table.res tr.ours.aux th{padding-left:26px}
+table.res tbody tr:last-child th,table.res tbody tr:last-child td{border-bottom:0}
+table.res.dense{font-size:15.5px;min-width:900px}
+table.res.dense th,table.res.dense td{padding:6px 7px}
+table.res.dense tbody th{padding:6px 10px}
+table.res.dense tr.ours.aux th{padding-left:22px}
+.tbl-note{font-size:16px;margin:10px 0 0;color:var(--ink2)}
+
+.rtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.rtabs button{font-family:var(--serif);font-size:16px;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 15px;cursor:pointer}
+.rtabs button:hover{border-color:var(--ours-dk);color:var(--ours-dk)}
+.rtabs button[aria-selected="true"]{background:var(--ours);border-color:var(--ours);color:var(--on-ink)}
+.rpanel{margin-bottom:22px}
+.js .rpanel{margin-bottom:6px}
+
+/* ---------- case studies ---------- */
+.case{display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1fr);gap:22px;align-items:start}
+.case>*{min-width:0}
+.case h3{font-size:23px;margin:10px 0 8px;line-height:1.25;text-wrap:balance}
+.case p{margin:0 0 12px;font-size:17.5px}
+@media (max-width:900px){.case{grid-template-columns:minmax(0,1fr)}}
+.bars{border:1.5px solid var(--grid);border-radius:12px;padding:12px 14px;background:var(--card);display:grid;gap:8px}
+.bars .cap{font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.bar-row{display:grid;grid-template-columns:98px minmax(0,1fr) 30px;gap:10px;align-items:center;font-size:15.5px}
+.bar-row i{display:block;height:14px;border-radius:4px}
+.bar-row i.base{background:var(--base-bar)}
+.bar-row i.ours{background:var(--ours)}
+.bar-row b{font-family:var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+.bars .fewer{font-size:15.5px;margin:0;color:var(--ink2)}
+.verdict{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+
+/* ---------- bibtex / footer / lightbox ---------- */
+.bibwrap{position:relative}
+pre.bib{background:var(--g100);border:1.5px solid var(--grid);border-radius:12px;padding:16px;font-size:14.5px;overflow-x:auto;font-family:var(--mono);line-height:1.5;margin:0;color:var(--ink)}
+.copy{position:absolute;right:10px;top:10px;font-family:var(--serif);font-size:15px;font-weight:700;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 14px;cursor:pointer}
+.copy:hover{border-color:var(--ours-dk);color:var(--ours-dk)}
+@media (max-width:640px){pre.bib{padding-top:50px}}
+footer{margin-top:40px;padding:22px 0 40px;border-top:1px solid var(--grid);font-size:15.5px;text-align:center;color:var(--ink2)}
+.lb{position:fixed;inset:0;z-index:100;display:flex;overflow:auto;cursor:zoom-out;background:rgba(12,10,32,.9);padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.lb img{margin:auto;max-width:min(1500px,100%);border-radius:6px;background:#fff}
+/* justified running text */
+.tldr,.prose p,.sec-sub,.fig figcaption,.mcard p,.gate p,.case p,.tbl-note,p.small,.tl-cap{text-align:justify;-webkit-hyphens:auto;hyphens:auto}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav class="top" id="top">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="OmniSpec home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="10" width="18" height="14" rx="3" fill="#C9CFFB"/><rect x="6" y="7" width="18" height="14" rx="3" fill="#9E9BF5"/><rect x="10" y="4" width="19" height="15" rx="3" fill="#5B55E0"/><path d="M15.2 11.6l3.1 3.1 5.5-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="grad">OmniSpec</span>
+    </a>
+    <div class="links">
+      <a href="#motivation">Motivation</a><a href="#method">Method</a><a href="#results">Results</a><a href="#cases">Case studies</a><a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" lang="en">
+  <div class="wrap">
+    <div class="hero-card">
+      <div class="venue">Under review · 2026</div>
+      <h1 class="title"><span class="name grad">OmniSpec</span>: Speculative Evidence Orchestration for Efficient <span class="nw">Omni-Modal</span> Agent</h1>
+      <div class="authors">
+        <span class="au">Yang-Hao Zhou</span>
+        <span class="au">Zhiqi Li</span>
+        <span class="au">Lixing Tan</span>
+        <span class="au">Ziye Zhu</span>
+        <span class="au">Guang Yang</span>
+        <span class="au">Xiao Yang<sup>∗</sup></span>
+      </div>
+      <div class="affil">Canva Research</div>
+      <div class="au-notes"><sup>∗</sup>Corresponding author</div>
+      <div class="btns">
+        <!-- TODO: replace these two placeholders with <a class="btn" href="..."> once the arXiv and code URLs exist -->
+        <span class="btn soon" title="Link coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8.5L20 7.5V22H6z" fill="currentColor"/></svg>Paper <span class="tag">soon</span></span>
+        <span class="btn soon" title="Link coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5L3 12l5.5 5.5M15.5 6.5L21 12l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Code <span class="tag">soon</span></span>
+        <a class="btn ghost" href="#method">Method</a>
+        <a class="btn ghost" href="#bibtex">BibTeX</a>
+      </div>
+      <p class="tldr">Orchestra-style omnimodal agents run subtasks in parallel, but every web search inside a SubAgent still sits on the critical path.
+        <b>OmniSpec</b> moves speculation from predicting exact actions to covering evidence needs. <b>Speculative Reflection</b> grounds and prefetches
+        likely queries while the agent keeps reasoning, and a task-wide <b>Shared Evidence Pool</b> serves later searches from validated, cached evidence.
+        On OmniGAIA it runs 5.4× faster than Orchestra-o1 with 0.09× the billable searches and 0.27× the cost, at comparable accuracy.</p>
+    </div>
+  </div>
+</header>
+
+<main lang="en">
+<section id="motivation">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">1</span><h2>Why search is the bottleneck</h2></div>
+    <p class="sec-sub">Orchestration parallelizes subtasks, not the retrieval inside them.</p>
+    <div class="split">
+      <div class="prose">
+        <p>In an orchestra-style agent, a MainAgent splits a query into modality-aware subtasks and runs SubAgents in parallel. Inside each SubAgent,
+          evidence gathering is still a serial loop of reasoning, search, observation and reformulation. Each search waits for the previous result,
+          so each one adds latency and API cost.</p>
+        <p>We call the longest chain of blocking searches the <b>retrieval depth</b>. On search-heavy tasks it grows through <i>search thrashing</i>:
+          the agent re-issues the same evidence need as entity variants, disambiguated forms and verification queries. Omnimodal inputs make this worse,
+          because an entity heard in audio or seen in video must be bound to a name, scene or timestamp before it becomes a usable query.</p>
+        <p class="callout"><b>Key observation.</b> Web search is read-only and parallelizable. The system can issue several plausible queries at once
+          and discard unused results without touching the task environment. It does not need to predict the exact next query. It only needs to cover
+          the evidence the agent is likely to ask for. We call this <i>evidence-level speculation</i>.</p>
+        <div class="tl" role="img" aria-label="Schematic of one SubAgent's critical path. Orchestra-o1: think, search, think, a longer search, think. OmniSpec: think, search, think while a prefetch runs in the background, pool hit, think, and the remaining time is saved.">
+          <div class="tl-in">
+            <div class="tl-row">
+              <span class="tl-name">Orchestra-o1</span>
+              <div class="tl-track">
+                <span class="b" style="grid-column:span 12">Think</span>
+                <span class="b search" style="grid-column:span 18">Search</span>
+                <span class="b" style="grid-column:span 12">Think</span>
+                <span class="b search" style="grid-column:span 30">Search</span>
+                <span class="b" style="grid-column:span 12">Think</span>
+              </div>
+            </div>
+            <div class="tl-row">
+              <span class="tl-name o">OmniSpec</span>
+              <div class="tl-track">
+                <span class="b" style="grid-column:span 12">Think</span>
+                <span class="b search" style="grid-column:span 18">Search</span>
+                <span class="b" style="grid-column:span 12">Think</span>
+                <span class="b hit" style="grid-column:span 3">✓</span>
+                <span class="b" style="grid-column:span 12">Think</span>
+                <span class="b saved" style="grid-column:span 27">Latency saved</span>
+              </div>
+            </div>
+            <div class="tl-row">
+              <span class="tl-name"></span>
+              <div class="tl-track">
+                <span class="b pre" style="grid-column:31 / span 12">Prefetch</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="tl-cap">One SubAgent's critical path, after Figure 3 of the paper (schematic, not to scale). The prefetch runs while the agent thinks,
+          so the next search returns from the pool (✓) with no API call.</p>
+      </div>
+      <figure class="fig">
+        <a class="plate" href="assets/img/fig1_searches.webp"><img src="assets/img/fig1_searches.webp" width="1600" height="1821" alt="Bar charts of average billable search calls per question on OmniGAIA across nine domains, Orchestra-o1 versus OmniSpec, for an Orchestra-8B MainAgent and a GPT-5 MainAgent"></a>
+        <figcaption><b>Average billable search calls per question on OmniGAIA</b> with GPT-5 SubAgents. With (a) Orchestra-o1-8B and (b) GPT-5 as the
+          MainAgent, OmniSpec cuts overall calls to 0.30× and 0.09× of Orchestra-o1, with reductions in all nine categories.</figcaption>
+      </figure>
+    </div>
+
+    <h3 class="sub">One task, 25 searches or 3</h3>
+    <div class="split rev">
+      <div class="prose">
+        <p>OmniGAIA task 17 asks for the CO<sub>2</sub> saved by one recycled 500 ml bottle. Both systems answer correctly (24.84 g CO<sub>2</sub>e).</p>
+        <p>Orchestra-o1 has no cross-round memory. It bills every repeated query and re-searches the same 1.5 L footprint 18 times across rounds 2–4.
+          OmniSpec stores that evidence the first time it is found and serves repeated and near-duplicate queries from the pool, so the answer
+          arrives two rounds earlier.</p>
+        <div class="bars" role="img" aria-label="Searches that reach the search API on OmniGAIA task 17: Orchestra-o1 25, OmniSpec 3">
+          <span class="cap">Searches that reach the API</span>
+          <div class="bar-row"><span>Orchestra-o1</span><span><i class="base" style="width:100%"></i></span><b>25</b></div>
+          <div class="bar-row"><span>OmniSpec</span><span><i class="ours" style="width:12%"></i></span><b>3</b></div>
+          <p class="fewer">8.3× fewer, with 4 further requests served as pool hits.</p>
+        </div>
+      </div>
+      <figure class="fig">
+        <a class="plate" href="assets/img/fig5_case.webp"><img src="assets/img/fig5_case.webp" width="1847" height="1214" alt="Case study on OmniGAIA task 17 comparing Orchestra-o1, which issues 25 searches, with OmniSpec, which issues 3 searches plus 4 pool hits"></a>
+        <figcaption><b>Case study (OmniGAIA #17).</b> Repeats and near-duplicates become pool hits, so round 2 runs entirely on cached evidence.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">2</span><h2>Method</h2></div>
+    <p class="sec-sub">OmniSpec sits at the tool layer. The MainAgent–SubAgent interface, the orchestration policy and the query strings each SubAgent issues stay unchanged.</p>
+    <figure class="fig">
+      <a class="plate" href="assets/img/fig2_overview.webp"><img src="assets/img/fig2_overview.webp" width="2400" height="1464" alt="Overview diagram. Top: the Orchestra-o1 baseline with parallel SubAgents and a sequential search bottleneck, about 39 hours. Bottom: OmniSpec with Speculative Reflection and a Shared Evidence Pool, about 7.2 hours"></a>
+      <figcaption><b>Overview of OmniSpec.</b> <b>Top:</b> Orchestra-o1 parallelizes SubAgents, but each one still runs sequential ReAct iterations with
+        dependent external searches, and failed MainAgent verification triggers more rounds. <b>Bottom:</b> OmniSpec predicts and grounds likely evidence
+        queries, prefetches them asynchronously into a shared task-level Evidence Pool, and reuses a result only after a verified normalized match.
+        A pool hit skips the external search. A miss falls back to real search and updates the pool. Click to enlarge.</figcaption>
+    </figure>
+
+    <div class="mech">
+      <div class="mcard blue">
+        <span class="k">After each real search</span>
+        <h3>Speculative Reflection</h3>
+        <p>A rule-based reflection step reads the question, the subtask's cross-modal context and the committed evidence. It flags entities that still
+          need anchoring to a speaker, object, scene or timestamp, dependencies to resolve before a numeric or temporal query, and generic query
+          patterns to avoid.</p>
+      </div>
+      <div class="mcard vio">
+        <span class="k">While the agent reasons</span>
+        <h3>Asynchronous prefetch</h3>
+        <p>A lightweight predictor drafts up to <i>k</i> = 2 candidate queries for the evidence still missing. Candidates
+          already in the pool or in flight are dropped. The rest run in the background, and their results are staged out of the agent's context.</p>
+      </div>
+      <div class="mcard mag">
+        <span class="k">One per task, shared</span>
+        <h3>Shared Evidence Pool</h3>
+        <p>All SubAgents of a task share one pool. Search results are indexed by normalized query, and multimodal extraction outputs live in the same
+          store with source and modality tags. Evidence committed by one SubAgent reaches its siblings through a scope-filtered digest.</p>
+      </div>
+    </div>
+
+    <h3 class="sub">Validate before reuse</h3>
+    <div class="split">
+      <figure class="fig">
+        <a class="plate" href="assets/img/fig3_method.webp"><img src="assets/img/fig3_method.webp" width="2000" height="1544" alt="Method diagram: the SubAgent loop sends each query to the Shared Evidence Pool, which returns a cached result on a match or sends a miss to real search, while Speculative Reflection and a query predictor prefetch candidates asynchronously"></a>
+        <figcaption><b>Method of OmniSpec.</b> Each SubAgent query <i>q</i><sup>∗</sup> is first checked against the Shared Evidence Pool; only a miss triggers
+          a real search. After each real search, Speculative Reflection predicts the next queries and prefetches them asynchronously, so later searches
+          become pool hits and overlap with reasoning (top).</figcaption>
+      </figure>
+      <div>
+        <p class="small" style="margin:0 0 10px">Every search a SubAgent issues is resolved through one gateway, which checks three cases in order.</p>
+        <div class="gate">
+          <div class="g"><span class="pill hit">Hit</span><p>The normalized query matches a stored key with similarity at or above <i>τ</i>. The cached result is committed and returned. No API call.</p></div>
+          <div class="g"><span class="pill join">Join</span><p>A speculative request with the same normalized key is still in flight. The search joins it and waits only for the remaining time.</p></div>
+          <div class="g"><span class="pill miss">Miss</span><p>The query goes to the search backend, the result is stored in the pool, and Speculative Reflection runs again.</p></div>
+        </div>
+        <p class="formula">sim(<i>κ</i><sub>1</sub>, <i>κ</i><sub>2</sub>) = |<i>W</i>(<i>κ</i><sub>1</sub>) ∩ <i>W</i>(<i>κ</i><sub>2</sub>)| / min(|<i>W</i>(<i>κ</i><sub>1</sub>)|, |<i>W</i>(<i>κ</i><sub>2</sub>)|) ≥ <i>τ</i></p>
+        <p class="small" style="margin:0 0 10px">Similarity is token overlap between normalized query keys. In every case the observation comes back in the same
+          format as an ordinary search response. Speculative results that never match stay staged and never enter a SubAgent's reasoning context.</p>
+        <div class="chips" aria-label="Default settings">
+          <span class="chip tag"><i>τ</i> = 0.8 reuse threshold</span>
+          <span class="chip tag"><i>k</i> = 2 candidates per reflection</span>
+          <span class="chip tag"><i>ν</i> = 2 prefetches in flight</span>
+          <span class="chip tag"><i>C</i> = 40 snippets in the pool</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">3</span><h2>Results</h2></div>
+    <p class="sec-sub">OmniSpec and Orchestra-o1 run with the same prompts, tools and execution limits, and both use Gemini Grounded Search. Searches and cost
+      are ratios of OmniSpec to Orchestra-o1; speedup is Orchestra-o1 wall-clock time divided by OmniSpec's.</p>
+    <div class="stats">
+      <div class="stat"><b>5.4×</b><span>end-to-end speedup on OmniGAIA with a GPT-5 MainAgent, from about 39 h to 7.2 h of wall-clock time</span></div>
+      <div class="stat"><b>0.09×</b><span>billable search calls on OmniGAIA, from 68.95 to 6.39 per task</span></div>
+      <div class="stat"><b>0.27×</b><span>total execution cost on OmniGAIA, from $726 to $196</span></div>
+      <div class="stat"><b>27 → 3</b><span>median critical-path retrieval depth on OmniGAIA; hard tasks drop from 40 to 3</span></div>
+    </div>
+
+    <h3 class="sub">Main results</h3>
+    <div class="tbl-wrap">
+      <table class="res">
+        <caption>Table 1: Accuracy and efficiency of OmniSpec and Orchestra-o1 with GPT-5 as the MainAgent.</caption>
+        <thead>
+          <tr><th rowspan="2">Benchmark</th><th colspan="3" class="sup">Efficiency</th><th colspan="2" class="sup">Accuracy (%) ↑</th></tr>
+          <tr><th>Speedup ↑</th><th>Searches ↓</th><th>Cost ↓</th><th>OmniSpec</th><th>Orchestra-o1</th></tr>
+        </thead>
+        <tbody>
+          <tr class="grp"><td colspan="6">Omnimodal and multimodal search</td></tr>
+          <tr><th scope="row">OmniGAIA</th><td>5.4×</td><td>0.09×</td><td>0.27×</td><td>72.2</td><td class="b">73.1</td></tr>
+          <tr class="grp"><td colspan="6">Video deep research</td></tr>
+          <tr><th scope="row">VideoSearch-QA</th><td>3.1×</td><td>0.36×</td><td>0.52×</td><td class="b">69.5</td><td>69.0</td></tr>
+          <tr><th scope="row">VideoDR-100</th><td>2.2×</td><td>0.51×</td><td>0.55×</td><td class="b">73.0</td><td>71.0</td></tr>
+          <tr><th scope="row">Video BrowserComp<sup>∗</sup></th><td>3.0×</td><td>0.06×</td><td>0.20×</td><td class="b">45.5</td><td>39.4</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-note">Searches count all charged backend calls, authoritative and speculative. Cost covers inference, tools and APIs. Bold marks the higher
+      accuracy. <sup>∗</sup>The 66 questions that need no external video search service.</p>
+
+    <h3 class="sub">Detailed results</h3>
+    <div class="rtabs" role="tablist" aria-label="Detailed results">
+      <button type="button" role="tab" id="rt-domain" aria-controls="rp-domain" aria-selected="true">OmniGAIA by domain</button>
+      <button type="button" role="tab" id="rt-video" aria-controls="rp-video" aria-selected="false">Video deep research</button>
+      <button type="button" role="tab" id="rt-abl" aria-controls="rp-abl" aria-selected="false">Ablation</button>
+      <button type="button" role="tab" id="rt-depth" aria-controls="rp-depth" aria-selected="false">Retrieval depth</button>
+      <button type="button" role="tab" id="rt-abs" aria-controls="rp-abs" aria-selected="false">Absolute cost</button>
+      <button type="button" role="tab" id="rt-tau" aria-controls="rp-tau" aria-selected="false">Reuse threshold</button>
+    </div>
+
+    <div class="rpanel" role="tabpanel" id="rp-domain" aria-labelledby="rt-domain">
+      <div class="tbl-wrap">
+        <table class="res dense">
+          <caption>Table 2: OmniGAIA accuracy (%) by domain.</caption>
+          <thead>
+            <tr><th>Method</th><th>Art</th><th>Tech.</th><th>Hist.</th><th>Movie</th><th>Food</th><th>Geo.</th><th>Sci.</th><th>Sport</th><th>Fin.</th><th>Overall</th></tr>
+          </thead>
+          <tbody>
+            <tr class="meta"><th scope="row"># Questions</th><td>36</td><td>49</td><td>66</td><td>33</td><td>18</td><td>69</td><td>26</td><td>37</td><td>25</td><td>360</td></tr>
+            <tr class="grp"><td colspan="11">Open-source agentic models</td></tr>
+            <tr><th scope="row">Qwen2.5-Omni-3B</th><td>0.0</td><td>2.0</td><td>4.5</td><td>0.0</td><td>0.0</td><td>0.0</td><td>3.9</td><td>0.0</td><td>0.0</td><td>1.4</td></tr>
+            <tr><th scope="row">Qwen2.5-Omni-7B</th><td>2.8</td><td>4.1</td><td>7.5</td><td>0.0</td><td>5.6</td><td>1.5</td><td>7.7</td><td>0.0</td><td>4.0</td><td>3.6</td></tr>
+            <tr><th scope="row">Baichuan-Omni-1.5-8B</th><td>0.0</td><td>4.1</td><td>3.0</td><td>3.0</td><td>0.0</td><td>2.9</td><td>3.8</td><td>2.7</td><td>4.0</td><td>2.8</td></tr>
+            <tr><th scope="row">MiniCPM-O-2.6-8B</th><td>8.3</td><td>2.0</td><td>1.5</td><td>3.0</td><td>5.6</td><td>2.9</td><td>3.8</td><td>2.7</td><td>0.0</td><td>3.1</td></tr>
+            <tr><th scope="row">Ming-Lite-Omni-1.5-20B-A3B</th><td>2.8</td><td>6.1</td><td>1.5</td><td>6.1</td><td>5.6</td><td>2.9</td><td>7.7</td><td>5.4</td><td>4.0</td><td>3.9</td></tr>
+            <tr><th scope="row">Qwen3-Omni-30B-A3B</th><td>13.9</td><td>14.3</td><td>11.9</td><td>9.1</td><td>22.2</td><td>8.7</td><td>15.4</td><td>10.8</td><td>28.0</td><td>13.3</td></tr>
+            <tr><th scope="row">Ming-Flash-Omni-100B-A6B</th><td>5.6</td><td>8.2</td><td>10.4</td><td>6.1</td><td>11.1</td><td>5.8</td><td>11.5</td><td>8.1</td><td>12.0</td><td>8.3</td></tr>
+            <tr><th scope="row">LongCat-Flash-Omni-560B-A27B</th><td>8.3</td><td>10.2</td><td>16.4</td><td>6.1</td><td>16.7</td><td>8.7</td><td>11.5</td><td>10.8</td><td>12.0</td><td>11.1</td></tr>
+            <tr><th scope="row">OmniAtlas-Qwen2.5-3B</th><td>11.1</td><td>12.2</td><td>16.7</td><td>3.0</td><td>11.1</td><td>4.4</td><td>11.5</td><td>16.2</td><td>4.0</td><td>10.3</td></tr>
+            <tr><th scope="row">OmniAtlas-Qwen2.5-7B</th><td>22.2</td><td>18.4</td><td>16.4</td><td>3.0</td><td>22.2</td><td>8.7</td><td>7.7</td><td>16.2</td><td>4.0</td><td>13.3</td></tr>
+            <tr><th scope="row">OmniAtlas-Qwen3-30B-A3B</th><td>16.7</td><td>30.6</td><td>29.9</td><td>12.1</td><td>27.8</td><td>10.1</td><td>11.5</td><td>18.9</td><td>32.0</td><td>20.8</td></tr>
+            <tr><th scope="row">Orchestra-o1-8B</th><td>36.1</td><td class="b">42.9</td><td class="b">54.5</td><td class="b">51.5</td><td>38.9</td><td class="b">37.7</td><td class="b">50.0</td><td class="b">59.5</td><td class="b">48.0</td><td class="b">46.7</td></tr>
+            <tr class="ours"><th scope="row">OmniSpec (Ours)</th><td class="b">50.0</td><td>41.7</td><td>53.0</td><td class="b">51.5</td><td class="b">44.4</td><td>34.8</td><td class="b">50.0</td><td>48.6</td><td>32.0</td><td>44.8</td></tr>
+            <tr class="ours aux"><th scope="row">↪ Speedup ↑</th><td>2.1×</td><td>2.7×</td><td>2.0×</td><td>1.4×</td><td>1.6×</td><td>1.4×</td><td>0.7×</td><td>2.2×</td><td>1.5×</td><td>1.7×</td></tr>
+            <tr class="ours aux"><th scope="row">↪ Cost ↓</th><td>0.32×</td><td>0.36×</td><td>0.37×</td><td>0.38×</td><td>0.29×</td><td>0.45×</td><td>0.72×</td><td>0.34×</td><td>0.42×</td><td>0.39×</td></tr>
+            <tr class="grp"><td colspan="11">Proprietary agentic models</td></tr>
+            <tr><th scope="row">Gemini-2.5-Flash-Lite</th><td>8.3</td><td>8.2</td><td>14.9</td><td>6.1</td><td>11.1</td><td>5.8</td><td>3.9</td><td>10.8</td><td>4.0</td><td>8.6</td></tr>
+            <tr><th scope="row">Gemini-2.5-Pro</th><td>41.7</td><td>28.6</td><td>32.8</td><td>42.4</td><td>33.3</td><td>23.2</td><td>26.9</td><td>32.4</td><td>20.0</td><td>30.8</td></tr>
+            <tr><th scope="row">Gemini-3-Flash</th><td>55.6</td><td>57.1</td><td>44.8</td><td>54.6</td><td>61.1</td><td>50.7</td><td>38.5</td><td>59.5</td><td>48.0</td><td>51.7</td></tr>
+            <tr><th scope="row">Gemini-3-Pro</th><td>52.8</td><td>59.2</td><td>62.1</td><td>48.5</td><td class="b">88.9</td><td>65.2</td><td>42.3</td><td>78.4</td><td class="b">72.0</td><td>62.5</td></tr>
+            <tr><th scope="row">AOrchestra</th><td>25.0</td><td>40.8</td><td>56.1</td><td>42.4</td><td>22.2</td><td>34.8</td><td>30.8</td><td>51.4</td><td>32.0</td><td>40.0</td></tr>
+            <tr><th scope="row">Orchestra-o1-GPT5</th><td>61.1</td><td>67.3</td><td>75.8</td><td class="b">66.7</td><td>83.3</td><td class="b">73.9</td><td class="b">76.9</td><td class="b">86.5</td><td>68.0</td><td class="b">73.1</td></tr>
+            <tr class="ours"><th scope="row">OmniSpec (Ours)</th><td class="b">63.9</td><td class="b">73.5</td><td class="b">80.3</td><td class="b">66.7</td><td>77.8</td><td>71.0</td><td>65.4</td><td>81.1</td><td>60.0</td><td>72.2</td></tr>
+            <tr class="ours aux"><th scope="row">↪ Speedup ↑</th><td>6.3×</td><td>7.1×</td><td>5.8×</td><td>4.2×</td><td>4.9×</td><td>4.8×</td><td>2.1×</td><td>6.7×</td><td>5.2×</td><td>5.4×</td></tr>
+            <tr class="ours aux"><th scope="row">↪ Cost ↓</th><td>0.22×</td><td>0.30×</td><td>0.26×</td><td>0.26×</td><td>0.20×</td><td>0.29×</td><td>0.50×</td><td>0.23×</td><td>0.30×</td><td>0.27×</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-note">Within each group, bold marks the highest accuracy in each column. Shaded rows show OmniSpec's accuracy, speedup and total cost ratio
+        against Orchestra-o1 with the same MainAgent (Orchestra-o1-8B in the open-source group, GPT-5 in the proprietary group). Overall covers all 360 questions,
+        including one Medical &amp; Health question omitted from the domain columns.</p>
+    </div>
+
+    <div class="rpanel" role="tabpanel" id="rp-video" aria-labelledby="rt-video">
+      <div class="tbl-wrap">
+        <table class="res">
+          <caption>Table 3: Search-based accuracy (%) on VideoDR-100 and VideoSearch-QA.</caption>
+          <thead><tr><th>Method</th><th>VideoDR-100</th><th>VideoSearch-QA</th></tr></thead>
+          <tbody>
+            <tr class="grp"><td colspan="3">Proprietary MLLMs</td></tr>
+            <tr><th scope="row">GPT-4o</th><td>48.0</td><td>49.6</td></tr>
+            <tr><th scope="row">Gemini-3-Flash</th><td>60.0</td><td>59.0</td></tr>
+            <tr><th scope="row">GPT-5.2</th><td>58.0</td><td>57.2</td></tr>
+            <tr class="grp"><td colspan="3">Multimodal search agents</td></tr>
+            <tr><th scope="row">Visual-ARFT</th><td>5.0</td><td>9.0</td></tr>
+            <tr><th scope="row">MMSearch-R1</th><td>5.0</td><td>11.9</td></tr>
+            <tr><th scope="row">DeepEyesV2</th><td>19.0</td><td>21.6</td></tr>
+            <tr><th scope="row">WebWatcher</th><td>37.0</td><td>34.5</td></tr>
+            <tr><th scope="row">VideoSearcher</th><td>53.0</td><td>51.8</td></tr>
+            <tr class="grp"><td colspan="3">Orchestra agents</td></tr>
+            <tr><th scope="row">Orchestra-o1</th><td>71.0</td><td>69.0</td></tr>
+            <tr class="ours"><th scope="row">OmniSpec (Ours)</th><td class="b">73.0</td><td class="b">69.5</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-note">Orchestra-o1 and OmniSpec use the same GPT-5 models and Gemini Grounded Search. OmniSpec is 2.0 and 0.5 points more accurate while
+        running 2.2× and 3.1× faster.</p>
+    </div>
+
+    <div class="rpanel" role="tabpanel" id="rp-abl" aria-labelledby="rt-abl">
+      <div class="tbl-wrap">
+        <table class="res">
+          <caption>Table 4: Component ablation on OmniGAIA with the Orchestra-o1-8B MainAgent and GPT-5 SubAgents.</caption>
+          <thead><tr><th>Method</th><th>Accuracy ↑</th><th>Speedup ↑</th><th>Searches ↓</th><th>Cost ↓</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Orchestra-o1</th><td>46.7%</td><td>1.00×</td><td>1.00×</td><td>1.00×</td></tr>
+            <tr class="ours"><th scope="row">Full OmniSpec</th><td>44.8%</td><td class="b">1.71×</td><td class="b">0.30×</td><td class="b">0.39×</td></tr>
+            <tr><th scope="row">w/o Speculative Reflection</th><td>42.8%</td><td>1.55×</td><td>0.38×</td><td>0.50×</td></tr>
+            <tr><th scope="row">w/o Shared Evidence Pool</th><td>47.2%</td><td>1.39×</td><td>0.42×</td><td>0.47×</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-note">Removing Speculative Reflection lowers accuracy and speed and raises search volume and cost. Removing the Shared Evidence Pool reaches
+        47.2% accuracy but needs 40% more search and 21% more cost than the full system. Ratios are relative to the matched Orchestra-o1 baseline; bold marks
+        the best efficiency.</p>
+    </div>
+
+    <div class="rpanel" role="tabpanel" id="rp-depth" aria-labelledby="rt-depth">
+      <div class="tbl-wrap">
+        <table class="res">
+          <caption>Table 5: Critical-path retrieval on OmniGAIA.</caption>
+          <thead>
+            <tr><th rowspan="2">Method</th><th rowspan="2">SubAgent</th><th rowspan="2">Acc. (%)</th><th colspan="4" class="sup">Median depth ↓</th><th colspan="3" class="sup">Efficiency</th></tr>
+            <tr><th>Easy</th><th>Medium</th><th>Hard</th><th>All</th><th>Searches ↓</th><th>Cost ↓</th><th>Speedup ↑</th></tr>
+          </thead>
+          <tbody>
+            <tr class="grp"><td colspan="10">MainAgent: Orchestra-o1-8B</td></tr>
+            <tr><th scope="row">Orchestra-o1</th><td>GPT-5</td><td>46.7</td><td>2</td><td>4</td><td>5</td><td>4</td><td>1.0×</td><td>1.0×</td><td>1.0×</td></tr>
+            <tr class="ours"><th scope="row">OmniSpec</th><td>GPT-5</td><td>44.8</td><td>1</td><td>1.5</td><td>2</td><td>1</td><td>0.30×</td><td>0.39×</td><td>1.7×</td></tr>
+            <tr><th scope="row">Orchestra-o1</th><td>GPT-4o</td><td>36.9</td><td>2</td><td>2</td><td>2</td><td>2</td><td>1.0×</td><td>1.0×</td><td>1.0×</td></tr>
+            <tr class="ours"><th scope="row">OmniSpec</th><td>GPT-4o</td><td>35.4</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0.40×</td><td>0.53×</td><td>1.8×</td></tr>
+            <tr class="grp"><td colspan="10">MainAgent: GPT-5</td></tr>
+            <tr><th scope="row">Orchestra-o1</th><td>GPT-5</td><td>73.1</td><td>18</td><td>29</td><td>40</td><td>27</td><td>1.0×</td><td>1.0×</td><td>1.0×</td></tr>
+            <tr class="ours"><th scope="row">OmniSpec</th><td>GPT-5</td><td>72.2</td><td>3</td><td>3</td><td>3</td><td>3</td><td>0.09×</td><td>0.27×</td><td>5.4×</td></tr>
+            <tr><th scope="row">Orchestra-o1</th><td>GPT-4o</td><td>70.6</td><td>4</td><td>7</td><td>12</td><td>7</td><td>1.0×</td><td>1.0×</td><td>1.0×</td></tr>
+            <tr class="ours"><th scope="row">OmniSpec</th><td>GPT-4o</td><td>71.1</td><td>1</td><td>1</td><td>2</td><td>1</td><td>0.28×</td><td>0.36×</td><td>3.7×</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-note">Depth is the median length of each task's longest chain of blocking external searches. Evidence Pool hits add no depth. Efficiency is
+        relative to the baseline with the same MainAgent and SubAgent. The largest speedup comes on the deepest baseline, where hard tasks reach the same
+        blocking depth as easy ones.</p>
+    </div>
+
+    <div class="rpanel" role="tabpanel" id="rp-abs" aria-labelledby="rt-abs">
+      <div class="tbl-wrap">
+        <table class="res">
+          <caption>Table 6: Absolute search volume, wall-clock runtime and monetary cost.</caption>
+          <thead>
+            <tr><th rowspan="2">Benchmark</th><th rowspan="2">Tasks</th><th colspan="3" class="sup">Avg. searches per task</th><th colspan="3" class="sup">Wall-clock time (h)</th><th colspan="3" class="sup">Total cost ($)</th></tr>
+            <tr><th>Orch.</th><th>Ours</th><th>Ratio ↓</th><th>Orch.</th><th>Ours</th><th>Speedup ↑</th><th>Orch.</th><th>Ours</th><th>Ratio ↓</th></tr>
+          </thead>
+          <tbody>
+            <tr class="grp"><td colspan="11">MainAgent: GPT-5</td></tr>
+            <tr><th scope="row">OmniGAIA</th><td>360</td><td>68.95</td><td>6.39</td><td class="b">0.09×</td><td>39.0</td><td>7.2</td><td class="b">5.4×</td><td>726.0</td><td>196.0</td><td class="b">0.27×</td></tr>
+            <tr><th scope="row">VideoSearch-QA</th><td>348</td><td>4.97</td><td>1.81</td><td class="b">0.36×</td><td>18.40</td><td>6.00</td><td class="b">3.1×</td><td>196.0</td><td>102.0</td><td class="b">0.52×</td></tr>
+            <tr><th scope="row">VideoDR-100</th><td>100</td><td>8.33</td><td>4.25</td><td class="b">0.51×</td><td>7.35</td><td>3.41</td><td class="b">2.2×</td><td>27.8</td><td>15.3</td><td class="b">0.55×</td></tr>
+            <tr><th scope="row">Video BrowserComp</th><td>66</td><td>17.00</td><td>1.02</td><td class="b">0.06×</td><td>6.30</td><td>2.10</td><td class="b">3.0×</td><td>78.0</td><td>15.6</td><td class="b">0.20×</td></tr>
+            <tr class="grp"><td colspan="11">MainAgent: Orchestra-o1-8B</td></tr>
+            <tr><th scope="row">OmniGAIA</th><td>360</td><td>9.74</td><td>2.92</td><td class="b">0.30×</td><td>7.14</td><td>4.20</td><td class="b">1.7×</td><td>143.0</td><td>56.0</td><td class="b">0.39×</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tbl-note">Orch. is Orchestra-o1 and Ours is OmniSpec. Ratios are Ours / Orch. Google Search grounding is billed at $14 per 1,000 queries, and
+        both systems share the same tool backend.</p>
+    </div>
+
+    <div class="rpanel" role="tabpanel" id="rp-tau" aria-labelledby="rt-tau">
+      <figure class="fig narrow">
+        <a class="plate" href="assets/img/fig4_threshold.webp"><img src="assets/img/fig4_threshold.webp" width="1600" height="1120" loading="lazy" alt="Line and bar chart of accuracy and median search calls per task for reuse thresholds 0.6 to 1.0. Accuracy is 58, 60, 72, 72, 72 percent and median search calls are 4, 5, 7, 10, 11"></a>
+        <figcaption><b>Cache-reuse threshold sensitivity</b> on 50 tasks (20 easy, 20 medium, 10 hard) with a GPT-5 MainAgent. Raising <i>τ</i> from 0.60 to
+          0.80 lifts accuracy from 58% to 72% while median search calls go from 4 to 7. At 0.90 and 1.00 accuracy stays at 72% but median calls rise
+          to 10 and 11, so the default <i>τ</i> = 0.80 is the cheapest setting that reaches the highest observed accuracy.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="cases">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">4</span><h2>Case studies</h2></div>
+    <p class="sec-sub">Five tasks across the four benchmarks. In the first four, both systems answer correctly, so the comparison isolates evidence
+      acquisition and search overhead. In the fifth, cross-modal grounding also prevents a false entity binding that makes the baseline fail.</p>
+    <div class="rtabs" role="tablist" aria-label="Case studies">
+      <button type="button" role="tab" id="ct-17" aria-controls="cp-17" aria-selected="true">OmniGAIA #17</button>
+      <button type="button" role="tab" id="ct-72" aria-controls="cp-72" aria-selected="false">OmniGAIA #72</button>
+      <button type="button" role="tab" id="ct-vsqa" aria-controls="cp-vsqa" aria-selected="false">VideoSearch-QA</button>
+      <button type="button" role="tab" id="ct-vdr" aria-controls="cp-vdr" aria-selected="false">VideoDR-100</button>
+      <button type="button" role="tab" id="ct-vbc" aria-controls="cp-vbc" aria-selected="false">Video BrowserComp</button>
+    </div>
+
+    <div class="rpanel case" role="tabpanel" id="cp-17" aria-labelledby="ct-17">
+      <div>
+        <div class="chips"><span class="chip bench">OmniGAIA</span><span class="chip tag">Task 17 · Hard</span><span class="chip tag">Image + audio</span></div>
+        <h3>Cross-round cache reuse</h3>
+        <p>The carbon-footprint calculation needs the BIER 2012 footprints for 500 mL and 1.5 L PET bottles and NAYA's 30% recycled-PET reduction.
+          Without cross-round memory, Orchestra-o1 (8B) re-issues the 1.5 L query about 18 times across rounds 2–4.</p>
+        <p>OmniSpec caches the snippets on first discovery and serves four later identical or near-duplicate queries from the pool. It finishes in
+          2 rounds instead of 4 with the same answer (24.84 g CO<sub>2</sub>e).</p>
+        <div class="bars" role="img" aria-label="Authoritative API calls: Orchestra-o1 25, OmniSpec 3">
+          <span class="cap">Authoritative API calls</span>
+          <div class="bar-row"><span>Orchestra-o1</span><span><i class="base" style="width:100%"></i></span><b>25</b></div>
+          <div class="bar-row"><span>OmniSpec</span><span><i class="ours" style="width:12%"></i></span><b>3</b></div>
+          <p class="fewer">8.3× fewer, an 88% reduction.</p>
+        </div>
+        <div class="verdict"><span class="pill hit">✓ Both answer correctly</span></div>
+      </div>
+      <figure class="fig">
+        <a class="plate" href="assets/img/case_omnigaia17.webp"><img src="assets/img/case_omnigaia17.webp" width="2000" height="1947" loading="lazy" alt="Detailed search trace for OmniGAIA task 17: Orchestra-o1 makes 25 authoritative API calls, OmniSpec makes 3 plus 4 pool hits"></a>
+        <figcaption>The shared evidence pool answers repeated and near-duplicate queries from cache. Click to enlarge.</figcaption>
+      </figure>
+    </div>
+
+    <div class="rpanel case" role="tabpanel" id="cp-72" aria-labelledby="ct-72">
+      <div>
+        <div class="chips"><span class="chip bench">OmniGAIA</span><span class="chip tag">Task 72 · Hard</span><span class="chip tag">Image + audio</span></div>
+        <h3>Audio-to-web grounding and deduplication</h3>
+        <p>The pivotal entities, Jim Caffey and “10-Minute Astronomy! (2021 Edition)”, appear only in the audio track. Orchestra-o1 forgets them between
+          rounds and spawns about 30 playlist query variants plus repeated searches for a verbatim audio phrase. Of its 77 searches, 21 are byte-identical repeats.</p>
+        <p>In OmniSpec, Speculative Reflection grounds the audio-only entities into the pool once in round 1, so later queries are entity-anchored.
+          Parallel SubAgents raise 89 search intents and the pool resolves 80 of them.</p>
+        <div class="bars" role="img" aria-label="Billable searches: Orchestra-o1 77, OmniSpec 14">
+          <span class="cap">Billable searches</span>
+          <div class="bar-row"><span>Orchestra-o1</span><span><i class="base" style="width:100%"></i></span><b>77</b></div>
+          <div class="bar-row"><span>OmniSpec</span><span><i class="ours" style="width:18.2%"></i></span><b>14</b></div>
+          <p class="fewer">5.5× fewer: 9 authoritative calls plus 5 speculative prefetches.</p>
+        </div>
+        <div class="verdict"><span class="pill hit">✓ Both answer correctly</span></div>
+      </div>
+      <figure class="fig">
+        <a class="plate" href="assets/img/case_omnigaia72.webp"><img src="assets/img/case_omnigaia72.webp" width="2000" height="2094" loading="lazy" alt="Detailed search trace for OmniGAIA task 72: Orchestra-o1 makes 77 billable searches over 9 rounds, OmniSpec makes 14 over 8 rounds"></a>
+        <figcaption>Speculative Reflection writes entities that appear only in the audio to the evidence pool, and the pool absorbs repeated queries. Click to enlarge.</figcaption>
+      </figure>
+    </div>
+
+    <div class="rpanel case" role="tabpanel" id="cp-vsqa" aria-labelledby="ct-vsqa">
+      <div>
+        <div class="chips"><span class="chip bench">VideoSearch-QA</span><span class="chip tag">FVQA_2286</span><span class="chip tag">Video + web</span></div>
+        <h3>Single-pass visual grounding across subtasks</h3>
+        <p>The question asks when the moated castle in the clip was first mentioned in writing, which hinges on binding the visual object to Kasteel
+          Amerongen. Orchestra-o1 spawns an unbound text-only subtask that drifts to an unrelated castle, Burg Satzvey, and spends 21 of its 33
+          searches there.</p>
+        <p>OmniSpec resolves the entity in a single VideoAnalysis call in round 1, commits it to the pool, and dispatches both round-2 subtasks with
+          the verified entity.</p>
+        <div class="bars" role="img" aria-label="Billable searches: Orchestra-o1 33, OmniSpec 7">
+          <span class="cap">Billable searches</span>
+          <div class="bar-row"><span>Orchestra-o1</span><span><i class="base" style="width:100%"></i></span><b>33</b></div>
+          <div class="bar-row"><span>OmniSpec</span><span><i class="ours" style="width:21.2%"></i></span><b>7</b></div>
+          <p class="fewer">4.7× fewer.</p>
+        </div>
+        <div class="verdict"><span class="pill hit">✓ Both answer correctly</span></div>
+      </div>
+      <figure class="fig">
+        <a class="plate" href="assets/img/case_vsqa.webp"><img src="assets/img/case_vsqa.webp" width="2000" height="2014" loading="lazy" alt="Detailed search trace for VideoSearch-QA FVQA_2286: Orchestra-o1 makes 33 billable searches, OmniSpec makes 7"></a>
+        <figcaption>OmniSpec identifies the castle in the video once and passes it to every subtask. Click to enlarge.</figcaption>
+      </figure>
+    </div>
+
+    <div class="rpanel case" role="tabpanel" id="cp-vdr" aria-labelledby="ct-vdr">
+      <div>
+        <div class="chips"><span class="chip bench">VideoDR-100</span><span class="chip tag">Task 75</span><span class="chip tag">Video + web</span></div>
+        <h3>Cross-SubAgent evidence sharing</h3>
+        <p>The task asks for the final score of an ice-hockey match after a penalty shootout. Orchestra-o1 gets conflicting video readings across rounds
+          (4–3 vs. 3–4) and re-queries the web from scratch in several languages.</p>
+        <p>OmniSpec records the unambiguous video state (FIN 3–3 SWE, shootout under way) without guessing. One SubAgent issues two backend searches
+          for the official 3–4 result, and all three paraphrased queries from its sibling are answered from that cached entry.</p>
+        <div class="bars" role="img" aria-label="Billable searches: Orchestra-o1 11, OmniSpec 2">
+          <span class="cap">Billable searches</span>
+          <div class="bar-row"><span>Orchestra-o1</span><span><i class="base" style="width:100%"></i></span><b>11</b></div>
+          <div class="bar-row"><span>OmniSpec</span><span><i class="ours" style="width:18.2%"></i></span><b>2</b></div>
+          <p class="fewer">5.5× fewer, in 3 rounds instead of 4.</p>
+        </div>
+        <div class="verdict"><span class="pill hit">✓ Both answer correctly</span></div>
+      </div>
+      <figure class="fig">
+        <a class="plate" href="assets/img/case_videodr.webp"><img src="assets/img/case_videodr.webp" width="2000" height="2095" loading="lazy" alt="Detailed search trace for VideoDR-100 task 75: Orchestra-o1 makes 11 billable searches over 4 rounds, OmniSpec makes 2 over 3 rounds"></a>
+        <figcaption>Both SubAgents share one evidence pool, and all three queries from the second SubAgent are answered by a result the first already retrieved. Click to enlarge.</figcaption>
+      </figure>
+    </div>
+
+    <div class="rpanel case" role="tabpanel" id="cp-vbc" aria-labelledby="ct-vbc">
+      <div>
+        <div class="chips"><span class="chip bench">Video BrowserComp</span><span class="chip tag">Task 90</span><span class="chip tag">Video + web</span></div>
+        <h3>Preventing unchecked binding and error propagation</h3>
+        <p>The task asks for the beverage brand in a music video. Orchestra-o1 binds the clip to the wrong video without reading the 0:02 title card,
+          spends 12 searches and 46 VideoAnalysis calls on hallucinated bottle details, and answers incorrectly.</p>
+        <p>OmniSpec reads the title card and the 3:07 end-card logo in round 1 with 5 VideoAnalysis calls, carries the verified entities to round 2,
+          and confirms with a single authoritative query while the pool absorbs three paraphrases.</p>
+        <div class="bars" role="img" aria-label="Billable searches: Orchestra-o1 12, OmniSpec 1">
+          <span class="cap">Billable searches</span>
+          <div class="bar-row"><span>Orchestra-o1</span><span><i class="base" style="width:100%"></i></span><b>12</b></div>
+          <div class="bar-row"><span>OmniSpec</span><span><i class="ours" style="width:8.3%"></i></span><b>1</b></div>
+          <p class="fewer">12× fewer.</p>
+        </div>
+        <div class="verdict"><span class="pill miss">✗ Orchestra-o1 answers incorrectly</span><span class="pill hit">✓ OmniSpec answers correctly</span></div>
+      </div>
+      <figure class="fig">
+        <a class="plate" href="assets/img/case_browsecomp.webp"><img src="assets/img/case_browsecomp.webp" width="2000" height="1944" loading="lazy" alt="Detailed search trace for Video BrowserComp task 90: Orchestra-o1 makes 12 billable searches and answers incorrectly, OmniSpec makes 1 and answers correctly"></a>
+        <figcaption>OmniSpec grounds the answer in the video's title card and end card, and the pool absorbs rephrased queries. Click to enlarge.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="bibtex">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">5</span><h2>BibTeX</h2></div>
+    <div class="bibwrap">
+      <button type="button" class="copy" id="copy-bib">Copy</button>
+      <!-- TODO: add eprint / archivePrefix / url once the arXiv identifier is assigned -->
+      <pre class="bib" id="bib">@misc{zhou2026omnispec,
+  title  = {OmniSpec: Speculative Evidence Orchestration for Efficient Omni-Modal Agent},
+  author = {Yang-Hao Zhou and Zhiqi Li and Lixing Tan and Ziye Zhu and Guang Yang and Xiao Yang},
+  year   = {2026},
+  note   = {Preprint}
+}</pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    © 2026 Yang-Hao Zhou, Zhiqi Li, Lixing Tan, Ziye Zhu, Guang Yang and Xiao Yang · Canva Research.
+  </div>
+</footer>
+
+<div class="lb" id="lightbox" hidden role="dialog" aria-label="Enlarged figure"><img id="lightbox-img" alt=""></div>
+
+<script>
+(function(){
+  document.documentElement.classList.add('js');
+
+  // tabs
+  document.querySelectorAll('[role=tablist]').forEach(function(list){
+    var tabs=[].slice.call(list.querySelectorAll('[role=tab]'));
+    function select(t,focus){
+      tabs.forEach(function(x){
+        var on=x===t;
+        x.setAttribute('aria-selected',on?'true':'false');
+        x.tabIndex=on?0:-1;
+        var p=document.getElementById(x.getAttribute('aria-controls'));
+        if(p) p.hidden=!on;
+      });
+      if(focus) t.focus();
+    }
+    tabs.forEach(function(t,i){
+      t.addEventListener('click',function(){select(t);});
+      t.addEventListener('keydown',function(e){
+        var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+        if(d){e.preventDefault();select(tabs[(i+d+tabs.length)%tabs.length],true);}
+      });
+    });
+    select(tabs.filter(function(t){return t.getAttribute('aria-selected')==='true';})[0]||tabs[0]);
+  });
+
+  // figure lightbox
+  var lb=document.getElementById('lightbox'), lbImg=document.getElementById('lightbox-img');
+  function closeLb(){lb.hidden=true;lbImg.removeAttribute('src');}
+  document.querySelectorAll('a.plate').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var im=a.querySelector('img');
+      lbImg.src=a.getAttribute('href');
+      lbImg.alt=im?im.alt:'';
+      lb.hidden=false;
+      lb.scrollTop=0;
+    });
+  });
+  lb.addEventListener('click',closeLb);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!lb.hidden) closeLb();});
+
+  // copy BibTeX
+  var btn=document.getElementById('copy-bib'), bib=document.getElementById('bib');
+  function flash(label){btn.textContent=label;setTimeout(function(){btn.textContent='Copy';},1600);}
+  function selectText(){
+    var r=document.createRange();r.selectNodeContents(bib);
+    var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+    flash('Selected');
+  }
+  btn.addEventListener('click',function(){
+    try{navigator.clipboard.writeText(bib.textContent).then(function(){flash('Copied');},selectText);}
+    catch(err){selectText();}
+  });
+})();
+</script>
+</body>
+</html>
